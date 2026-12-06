@@ -420,7 +420,7 @@ body {
 .wifi-item:hover,
 .wifi-item.selected { border-color: var(--primary); }
 
-.wifi-item input[type="radio"] { margin-right: 12px; }
+.wifi-item input[type="radio"] { width: auto; margin: 0 12px 0 0; }
 .wifi-name { flex: 1; font-weight: 500; }
 .wifi-signal { color: var(--text-secondary); font-size: 0.875rem; }
 
