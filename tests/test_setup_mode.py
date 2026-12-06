@@ -44,3 +44,12 @@ def test_captive_portal_stops_redirecting_after_setup(client):
     test_client.post('/setup/wifi', data={'ssid': 'HomeNet', 'password': 'pw'})
     resp = test_client.get('/generate_204')
     assert resp.status_code == 204
+
+
+def test_setup_page_offers_show_password_toggle(client):
+    test_client, _ = client
+    html = test_client.get('/setup/wifi').get_data(as_text=True)
+    assert 'id="show-password"' in html
+    # once shown as text, phones must not capitalise or autocorrect the key
+    assert 'autocapitalize="off"' in html
+    assert 'autocorrect="off"' in html

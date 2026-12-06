@@ -442,6 +442,19 @@ body {
     font-size: 1rem;
 }
 
+.form-group .show-password {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 0;
+    font-weight: normal;
+}
+
+.form-group .show-password input {
+    width: auto;
+    margin: 0;
+}
+
 .form-actions {
     margin-top: 20px;
 }

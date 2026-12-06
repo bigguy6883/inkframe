@@ -29,7 +29,13 @@
 
         <div class="form-group">
             <label for="password">Password</label>
-            <input type="password" name="password" id="password" placeholder="WiFi password">
+            <input type="password" name="password" id="password" placeholder="WiFi password"
+                   autocapitalize="off" autocorrect="off" spellcheck="false">
+            <label class="show-password">
+                <input type="checkbox" id="show-password"
+                       onchange="document.getElementById('password').type = this.checked ? 'text' : 'password'">
+                Show password
+            </label>
         </div>
 
         <div class="form-actions">
