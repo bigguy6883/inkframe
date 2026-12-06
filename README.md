@@ -93,7 +93,7 @@ If the password was wrong, the frame brings `inkframe-setup` back up. Rejoin it 
 
 If the frame fell into setup mode only because the router was slow to come back (after a power cut, say), it checks every two minutes for its saved network and rejoins it on its own once nobody is using the setup page.
 
-To redo WiFi setup later (new router, moved house), short-press button D — the frame re-enters AP mode.
+To redo WiFi setup later (new router, moved house), short-press button D — the frame re-enters AP mode. If its old network is still in range, it goes back to it after a few minutes unless the setup page is in use, so open the page soon after pressing D.
 
 ## What to expect from e-ink
 

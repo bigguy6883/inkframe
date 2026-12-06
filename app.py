@@ -170,6 +170,7 @@ def _btn_setup():
     wifi_manager.start_ap_mode()
     display.show_info_screen(ap_mode=True)
     print("Entered setup mode")
+    threading.Thread(target=_setup_recovery_loop, daemon=True).start()
 
 
 def _btn_reboot():
@@ -270,7 +271,7 @@ def _setup_recovery_check():
 
 
 def _setup_recovery_loop():
-    """After an automatic fall into setup mode, rejoin the saved network when it returns"""
+    """In setup mode, rejoin the saved network when it is in range"""
     while True:
         time.sleep(SETUP_RECOVERY_INTERVAL)
         try:

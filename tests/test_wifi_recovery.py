@@ -253,3 +253,19 @@ def test_hotspot_uses_the_easy_address(monkeypatch):
     add = next(c for c in cmds if c[:3] == ["nmcli", "con", "add"])
     assert wifi_manager.AP_IP == "10.1.1.1"
     assert add[add.index("ipv4.addresses") + 1] == "10.1.1.1/24"
+
+
+# --- Button D: the buttons are covered, so a stray press must not strand the frame ---
+
+def test_button_d_setup_mode_starts_recovery(app_in_setup, monkeypatch):
+    import threading
+    app_module, _ = app_in_setup
+    with app_module._setup_mode_lock:
+        app_module._in_setup_mode = False
+    recovery_started = threading.Event()
+    monkeypatch.setattr(app_module.wifi_manager, "start_ap_mode", lambda: None)
+    monkeypatch.setattr(app_module.display, "show_info_screen", lambda **kw: None)
+    monkeypatch.setattr(app_module, "_setup_recovery_loop", recovery_started.set)
+    app_module._btn_setup()
+    assert app_module._in_setup_mode is True
+    assert recovery_started.wait(timeout=2)
