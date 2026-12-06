@@ -173,48 +173,54 @@ def stop_ap_mode():
 
 
 def connect_to_wifi(ssid, password):
-    """Connect to a WiFi network"""
+    """
+    Join ssid with the password typed on the setup page, saving it so the
+    frame rejoins after a reboot. A saved connection for that SSID is reused
+    (NetworkManager only takes the typed password if the saved one fails);
+    otherwise one is created, and removed again if the join fails.
+    Returns True only once the frame is on ssid itself.
+    """
     print(f"Connecting to WiFi: {ssid}")
 
     # Stop AP mode if active
     if is_ap_mode():
         stop_ap_mode()
 
-    # Check if connection already exists
-    output = run_cmd(["nmcli", "-t", "-f", "NAME", "con", "show"], check=False)
-    existing = output and ssid in output.split('\n')
+    name = next((n for n, saved in get_saved_ssids().items() if saved == ssid), None)
+    created = name is None
+    if created:
+        name = ssid
+        add = ["nmcli", "con", "add", "type", "wifi", "ifname", get_wifi_interface(),
+               "con-name", name, "ssid", ssid]
+        if password:
+            add += ["wifi-sec.key-mgmt", "wpa-psk"]
+        run_cmd(add, check=False)
 
-    if existing:
-        # Update password using passwd-file to avoid exposing it in process listings
+    up = ["nmcli", "--wait", str(RECONNECT_WAIT), "con", "up", name]
+    if password:
+        # Hand the password over in a file, not on the command line, so it
+        # never shows up in process listings
         with tempfile.NamedTemporaryFile(mode='w', suffix='.pw', delete=False) as f:
-            f.write(f"wifi-sec.psk:{password}\n")
+            f.write(f"802-11-wireless-security.psk:{password}\n")
             pw_file = f.name
         try:
-            run_cmd(["nmcli", "--passwd-file", pw_file, "con", "modify", ssid,
-                     "wifi-sec.key-mgmt", "wpa-psk"], check=False)
-            result = run_cmd(["nmcli", "con", "up", ssid], check=False)
+            run_cmd(up + ["passwd-file", pw_file], check=False)
         finally:
             os.unlink(pw_file)
     else:
-        # Create new connection using passwd-file to avoid exposing password in process listings
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.pw', delete=False) as f:
-            f.write(f"wifi-sec.psk:{password}\n")
-            pw_file = f.name
-        try:
-            result = run_cmd(["nmcli", "--passwd-file", pw_file,
-                              "dev", "wifi", "connect", ssid], check=False)
-        finally:
-            os.unlink(pw_file)
+        run_cmd(up, check=False)
 
     # Wait for connection
     time.sleep(5)
 
-    if is_wifi_connected():
+    if get_current_ssid() == ssid:
         print(f"Successfully connected to {ssid}")
         return True
-    else:
-        print(f"Failed to connect to {ssid}")
-        return False
+
+    print(f"Failed to connect to {ssid}")
+    if created:
+        run_cmd(["nmcli", "con", "delete", name], check=False)
+    return False
 
 
 def get_saved_networks():
