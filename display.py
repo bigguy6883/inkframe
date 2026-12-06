@@ -258,13 +258,13 @@ def generate_info_screen(photo_count=0, wifi_status="Unknown", ap_mode=False):
         draw.text((text_x, text_y), f"IP: {ip}", font=font_medium, fill=(0, 0, 0))
         text_y += 45
         draw.text((text_x, text_y), f"http://{hostname}.local/", font=font_small, fill=(100, 100, 100))
-        text_y += 40
+        text_y += 30
+        draw.text((text_x, text_y), "Upload photos at this URL", font=font_small, fill=(100, 100, 100))
+        text_y += 45
         wifi_color = (0, 128, 0) if wifi_status and wifi_status != "Unknown" else (200, 0, 0)
         draw.text((text_x, text_y), f"WiFi: {wifi_status}", font=font_small, fill=wifi_color)
         text_y += 35
         draw.text((text_x, text_y), f"Photos: {photo_count}", font=font_small, fill=(0, 0, 0))
-        text_y += 35
-        draw.text((text_x, text_y), "Upload photos at this URL", font=font_small, fill=(100, 100, 100))
 
     draw.rectangle([(MATTE_INSET, MATTE_INSET),
                     (width - 1 - MATTE_INSET, height - 1 - MATTE_INSET)],
