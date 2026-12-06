@@ -3,6 +3,7 @@
 import subprocess
 import time
 import os
+import re
 import tempfile
 
 AP_SSID = "inkframe-setup"
@@ -189,14 +190,21 @@ def connect_to_wifi(ssid, password):
     name = next((n for n, saved in get_saved_ssids().items() if saved == ssid), None)
     created = name is None
     if created:
-        name = ssid
         add = ["nmcli", "con", "add", "type", "wifi", "ifname", get_wifi_interface(),
-               "con-name", name, "ssid", ssid]
+               "con-name", ssid, "ssid", ssid]
         if password:
             add += ["wifi-sec.key-mgmt", "wpa-psk"]
-        run_cmd(add, check=False)
+        # The typed SSID may match another connection's name (even "Hotspot"),
+        # so the new connection is only ever referred to by its UUID
+        match = re.search(r"\(([0-9a-f-]{36})\)", run_cmd(add, check=False) or "")
+        if not match:
+            print(f"Could not create a connection for {ssid}")
+            return False
+        target = ["uuid", match.group(1)]
+    else:
+        target = [name]
 
-    up = ["nmcli", "--wait", str(RECONNECT_WAIT), "con", "up", name]
+    up = ["nmcli", "--wait", str(RECONNECT_WAIT), "con", "up", *target]
     if password:
         # Hand the password over in a file, not on the command line, so it
         # never shows up in process listings
@@ -219,7 +227,7 @@ def connect_to_wifi(ssid, password):
 
     print(f"Failed to connect to {ssid}")
     if created:
-        run_cmd(["nmcli", "con", "delete", name], check=False)
+        run_cmd(["nmcli", "con", "delete", *target], check=False)
     return False
 
 

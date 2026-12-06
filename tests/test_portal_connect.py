@@ -17,6 +17,7 @@ import pytest
 import wifi_manager
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
+NEW_UUID = "0f6c5a52-6d1e-4c38-9b7e-2f1d9a3c4e5b"
 
 
 @pytest.fixture
@@ -27,6 +28,9 @@ def nm(monkeypatch):
 
     def run_cmd(cmd, check=True):
         state["cmds"].append(cmd)
+        if cmd[1:3] == ["con", "add"]:
+            name = cmd[cmd.index("con-name") + 1]
+            return f"Connection '{name}' ({NEW_UUID}) successfully added."
         if cmd[1:3] == ["con", "up"] or cmd[3:5] == ["con", "up"]:
             if "passwd-file" in cmd:
                 path = cmd[cmd.index("passwd-file") + 1]
@@ -83,7 +87,18 @@ def test_ending_up_on_another_network_is_a_failure(nm):
 def test_failed_new_network_is_not_left_saved(nm):
     nm["joins"] = None
     assert wifi_manager.connect_to_wifi("NewRouter", "wrong-password") is False
-    assert ["nmcli", "con", "delete", "NewRouter"] in nm["cmds"]
+    assert ["nmcli", "con", "delete", "uuid", NEW_UUID] in nm["cmds"]
+
+
+def test_ssid_named_like_another_connection_never_touches_it(nm):
+    """A typed SSID can match an existing connection's name ("Hotspot", the
+    home network's profile): only the profile made here may be used or deleted."""
+    nm["joins"] = None
+    assert wifi_manager.connect_to_wifi("Hotspot", "pw12345678") is False
+    up = _con_up(nm)
+    assert up[up.index("up") + 1:up.index("up") + 3] == ["uuid", NEW_UUID]
+    deletes = [c for c in nm["cmds"] if c[1:3] == ["con", "delete"]]
+    assert deletes == [["nmcli", "con", "delete", "uuid", NEW_UUID]]
 
 
 def test_failed_saved_network_is_kept(nm):
