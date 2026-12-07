@@ -13,7 +13,7 @@ Self-hosted e-ink photo frame with a mobile-first web interface. Drag and drop p
 ### Photo Management
 - Drag-and-drop upload from any browser (JPG, PNG, GIF, BMP, WebP, TIFF)
 - Gallery view with thumbnails, bulk select, and tap-to-display
-- Up to 20 MB per upload (configurable)
+- Up to 20 MB per photo (the uploader skips larger files)
 - Installable as a Progressive Web App (PWA) on mobile
 
 ### Display
@@ -42,16 +42,17 @@ Self-hosted e-ink photo frame with a mobile-first web interface. Drag and drop p
 | D | 24 | Short press: AP setup mode / Hold 2s: reboot |
 
 ### WiFi Setup
-- Built-in access point mode for first-time setup (SSID: `inkframe-setup`, password: `photoframe`)
+- Built-in access point mode for first-time setup (SSID: `inkframe-setup`, password: `photoframe`, WPA2; the frame is at `10.1.1.1` on it)
 - Captive portal auto-redirects to WiFi configuration page (handles iOS, Android, and Windows detection endpoints)
-- QR code on info screen for quick web access
+- QR code on info screen for quick web access (in setup mode, the QR code joins the `inkframe-setup` network instead)
+- Rejoins its saved WiFi on its own if the connection drops while running (checked every two minutes)
 - Info screen shows color-coded WiFi status (green = connected, red = disconnected)
 - Info screen content stays 48 px inside the panel edge, so a picture-frame matte doesn't cover the QR code
 
 ### Web Interface
 - **Gallery** (`/`): upload zone, photo grid, display controls (next/prev/info), slideshow start/stop
 - **Settings** (`/settings`): fit mode, crop mode, orientation, saturation slider, slideshow interval and order
-- **WiFi Setup** (`/setup/wifi`): network scanner with signal strength indicators
+- **WiFi Setup** (`/setup/wifi`): network scanner with signal strength indicators, password entry with a show-password option
 
 ## Install
 
@@ -90,6 +91,8 @@ If there is no saved network (or it can't connect within ~90 seconds), the frame
 4. The frame switches over to your network. Rejoin your own WiFi and open `http://photos.local/`.
 
 If the password was wrong, the frame brings `inkframe-setup` back up. Rejoin it and the setup page shows the error so you can try again.
+
+If WiFi drops while the frame is running (a router restart, a failed roam), the frame re-activates its saved network on its own within a couple of minutes — no setup mode needed.
 
 If the frame fell into setup mode only because the router was slow to come back (after a power cut, say), it checks every two minutes for its saved network and rejoins it on its own once nobody is using the setup page.
 
@@ -148,6 +151,8 @@ inkframe.service    # systemd service definition
 templates/          # Jinja2 templates (gallery, settings, wifi setup)
 static/             # CSS and JS (vanilla, no frameworks)
 tests/              # pytest suite
+docs/               # Design notes and implementation plans
+models/             # YuNet face-detection model (downloaded by install.sh, gitignored)
 data/               # Runtime data (gitignored)
   originals/        # Original uploads preserved as-is
   display/          # Pre-rendered 600x448 PNG for e-ink
