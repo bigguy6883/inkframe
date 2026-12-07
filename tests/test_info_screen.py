@@ -64,3 +64,33 @@ def test_qr_is_vertically_centred(ap_mode):
     assert abs(qr_centre - height / 2) <= 8, (
         f"QR vertical centre at {qr_centre}, expected ~{height / 2}"
     )
+
+
+def _wifi_line_colour(monkeypatch, wifi_status):
+    """Fill colour the info screen uses for its 'WiFi: ...' line."""
+    import display
+    from PIL import ImageDraw
+
+    fills = {}
+    real_text = ImageDraw.ImageDraw.text
+
+    def spy(self, xy, text, *args, **kwargs):
+        if str(text).startswith("WiFi:"):
+            fills[text] = kwargs.get("fill")
+        return real_text(self, xy, text, *args, **kwargs)
+
+    monkeypatch.setattr(ImageDraw.ImageDraw, "text", spy)
+    display.generate_info_screen(wifi_status=wifi_status)
+    return fills[f"WiFi: {wifi_status}"]
+
+
+@pytest.mark.parametrize("status", ["Not connected", "Unknown"])
+def test_wifi_status_red_when_disconnected(monkeypatch, status):
+    r, g, _ = _wifi_line_colour(monkeypatch, status)
+    assert r > g, f"'{status}' drawn in {(r, g)}, expected red"
+
+
+@pytest.mark.parametrize("status", ["HomeNet", "Connected"])
+def test_wifi_status_green_when_connected(monkeypatch, status):
+    r, g, _ = _wifi_line_colour(monkeypatch, status)
+    assert g > r, f"'{status}' drawn in {(r, g)}, expected green"
